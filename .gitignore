@@ -1,0 +1,5 @@
+data/
+nul
+__pycache__/
+*.pyc
+*.db
