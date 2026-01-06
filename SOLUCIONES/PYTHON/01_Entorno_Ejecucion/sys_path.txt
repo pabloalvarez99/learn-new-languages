@@ -1,0 +1,7 @@
+C:\Users\pablo\OneDrive\Desktop\Grind\SOLUCIONES\PYTHON\01_Entorno_Ejecucion
+C:\Python314\python314.zip
+C:\Python314\DLLs
+C:\Python314\Lib
+C:\Python314
+C:\Users\pablo\AppData\Roaming\Python\Python314\site-packages
+C:\Python314\Lib\site-packages
