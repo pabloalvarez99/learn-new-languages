@@ -7,6 +7,10 @@ from typing import List, Iterator, Tuple
 
 from .exercise import Exercise, Language, Difficulty
 
+# Matches Rust function definitions:
+# fn name(...) { ... } and fn name(...) -> Type { ... }
+RUST_FN_PATTERN = r"fn\s+(\w+)\s*\([^)]*\)(?:\s*->\s*[^{]+)?\s*\{"
+
 
 class ExerciseScanner:
     """Scans Python and Rust files for exercises (functions with TODOs)."""
@@ -122,12 +126,8 @@ class ExerciseScanner:
         except UnicodeDecodeError:
             return exercises
 
-        # Regex to match Rust function definitions
-        # Handles: fn name(...) { ... } and fn name(...) -> Type { ... }
-        fn_pattern = r"fn\s+(\w+)\s*\([^)]*\)(?:\s*->\s*[^{]+)?\s*\{"
-
         # Find all functions
-        for match in re.finditer(fn_pattern, source):
+        for match in re.finditer(RUST_FN_PATTERN, source):
             fn_name = match.group(1)
             fn_start = match.start()
 

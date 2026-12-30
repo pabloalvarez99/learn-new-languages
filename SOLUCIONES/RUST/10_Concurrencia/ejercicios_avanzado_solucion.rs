@@ -20,7 +20,8 @@ fn counter(n_threads: usize, increments: i32) -> i32 {
     for h in handles {
         let _ = h.join();
     }
-    *total.lock().unwrap()
+    let resultado = *total.lock().unwrap();
+    resultado
 }
 
 fn main() {

@@ -2,7 +2,7 @@
 // SOLUCION EXTRA - COLECCIONES
 // ============================================
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 fn frecuencia(texto: &str) -> HashMap<String, usize> {
     let mut map = HashMap::new();
@@ -86,7 +86,9 @@ fn frecuencia_chars(texto: &str) -> HashMap<char, usize> {
 }
 
 fn main() {
-    println!("freq: {:?}", frecuencia("hola hola mundo"));
+    // BTreeMap ordena las claves: un HashMap las imprime en otro orden cada vez.
+    let freq: BTreeMap<_, _> = frecuencia("hola hola mundo").into_iter().collect();
+    println!("freq: {:?}", freq);
     println!("cola: {:?}", cola(vec![1, 2, 3]));
 }
 
