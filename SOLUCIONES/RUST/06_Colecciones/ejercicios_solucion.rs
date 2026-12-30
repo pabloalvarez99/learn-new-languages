@@ -2,7 +2,7 @@
 // SOLUCION - COLECCIONES
 // ============================================
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 fn suma_vec(v: &Vec<i32>) -> i32 {
     v.iter().sum()
@@ -21,10 +21,11 @@ fn main() {
     let v = vec![1, 2, 3, 4];
     println!("suma: {}", suma_vec(&v));
 
-    let conteo = contar_palabras("hola mundo hola");
+    // BTreeMap y BTreeSet ordenan: un HashMap o HashSet se imprime en otro orden cada vez.
+    let conteo: BTreeMap<_, _> = contar_palabras("hola mundo hola").into_iter().collect();
     println!("conteo: {:?}", conteo);
 
-    let mut set = HashSet::new();
+    let mut set = BTreeSet::new();
     set.insert(1);
     set.insert(1);
     set.insert(2);

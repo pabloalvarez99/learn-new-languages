@@ -11,7 +11,7 @@ from .core.scanner import ExerciseScanner
 from .db.database import Database
 from .runners.python_runner import PythonRunner
 from .runners.rust_runner import RustRunner
-from .validators.output_validator import OutputValidator
+from .validators.exercise_grader import ExerciseGrader
 from .ui.display import Display
 from .ui.menu import Menu
 from .gamification.points import PointsCalculator
@@ -103,7 +103,7 @@ def run(
     base_path = get_base_path()
     db = get_database()
     display = Display()
-    validator = OutputValidator()
+    grader = ExerciseGrader(base_path)
 
     full_path = base_path / file if not file.is_absolute() else file
 
@@ -145,12 +145,16 @@ def run(
         solution_result = runner.run(solution_relative)
 
         if solution_result.success:
-            validation = validator.validate(result.stdout, solution_result.stdout)
+            validation = grader.compare(
+                result.stdout, relative_path, solution_result.stdout, solution_relative
+            )
             display.show_validation_result(
                 validation.success,
                 validation.message,
                 validation.diff
             )
+            if validation.success:
+                _warn_unproven(full_path, lang, base_path, grader, runner, display)
         else:
             display.warning("Could not run solution for comparison")
 
@@ -271,6 +275,24 @@ def start(
     # Start menu for that module
     menu = Menu(base_path, db)
     menu.module_menu(lang, module_id)
+
+
+def _warn_unproven(full_path, lang, base_path, grader, runner, display):
+    """Name the exercises in the file that a matching output does not prove."""
+    exercises = [
+        e
+        for e in ExerciseScanner(base_path).scan_language(lang)
+        if (base_path / e.file_path).resolve() == full_path.resolve()
+    ]
+    unproven = [
+        e.function_name
+        for e in exercises
+        if grader.is_untouched(e) or not grader.is_reached(e, runner)
+    ]
+    if unproven:
+        display.warning(
+            "The output matches, but it does not check: " + ", ".join(unproven)
+        )
 
 
 def _find_solution(file_path: Path, base_path: Path) -> Optional[Path]:

@@ -14,3 +14,14 @@ Requiere Python 3.9 o superior y, para los ejercicios de Rust, el compilador de 
 pip install -e .
 grind --help
 ```
+
+## Qué comprueba el programa
+
+`grind` ejecuta tu archivo y compara lo que imprime con lo que imprime la solución. Un ejercicio da puntos solo si coincide y si el `main()` del archivo llega a ejecutar esa función. Cerca de la mitad de los ejercicios no se usa en `main()`: en esos el programa avisa que no puede comprobarlos y permite marcarlos como hechos, sin puntos, después de compararlos con la solución.
+
+## Pruebas
+
+```bash
+pip install -e ".[dev]"
+pytest
+```

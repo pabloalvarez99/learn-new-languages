@@ -12,7 +12,7 @@ from ..core.scanner import ExerciseScanner
 from ..db.database import Database
 from ..runners.python_runner import PythonRunner
 from ..runners.rust_runner import RustRunner
-from ..validators.output_validator import OutputValidator
+from ..validators.exercise_grader import ExerciseGrader, Grade, Verdict
 from .display import Display
 
 
@@ -25,7 +25,7 @@ class Menu:
         self.display = Display()
         self.console = Console()
         self.scanner = ExerciseScanner(base_path)
-        self.validator = OutputValidator()
+        self.grader = ExerciseGrader(base_path)
 
         # Initialize runners
         self.python_runner = PythonRunner(base_path)
@@ -230,45 +230,51 @@ class Menu:
         # Select runner based on language
         runner = self.python_runner if exercise.language == Language.PYTHON else self.rust_runner
 
-        # Run user's code
-        user_result = runner.run(exercise.file_path)
+        grade = self.grader.grade(exercise, runner)
 
-        if not user_result.success:
-            if user_result.timed_out:
+        if grade.verdict == Verdict.RUN_FAILED:
+            if grade.run.timed_out:
                 self.display.error("Timeout! Your code took too long to run.")
             else:
                 self.display.error("Execution failed:")
-                self.console.print(user_result.stderr or user_result.error)
-            self.console.input("\nPress Enter to continue...")
-            return
-
-        # Run solution
-        solution_result = runner.run(exercise.solution_path)
-
-        if not solution_result.success:
-            self.display.warning("Could not run solution for comparison")
-            self.console.print(f"Your output:\n{user_result.stdout}")
-            self.console.input("\nPress Enter to continue...")
-            return
-
-        # Validate
-        validation = self.validator.validate(user_result.stdout, solution_result.stdout)
-
-        self.display.show_validation_result(
-            validation.success,
-            validation.message,
-            validation.diff
-        )
-
-        if validation.success:
-            # Mark as completed
+                self.console.print(grade.run.stderr or grade.run.error, markup=False)
+        elif grade.verdict == Verdict.CORRECT:
+            self.display.show_validation_result(True, grade.validation.message)
             self.db.mark_completed(exercise.id, exercise.points)
             self.display.success(f"+{exercise.points} points!")
-        else:
-            # Mark as attempted
+        elif grade.verdict == Verdict.INCORRECT:
+            self.display.show_validation_result(
+                False, grade.validation.message, grade.validation.diff
+            )
             self.db.mark_attempted(exercise.id)
+        elif grade.verdict == Verdict.UNTOUCHED:
+            self.display.warning(
+                f"{exercise.function_name} still has its placeholder. "
+                "The output matches by coincidence, so it does not count yet."
+            )
+        else:
+            self._offer_manual_completion(exercise, grade)
 
         self.console.input("\nPress Enter to continue...")
+
+    def _offer_manual_completion(self, exercise: Exercise, grade: Grade):
+        """Let the learner close an exercise the program cannot check."""
+        if grade.verdict == Verdict.NOT_CHECKED:
+            self.display.warning(
+                f"Not checked: running this file never calls {exercise.function_name}, "
+                "so its output says nothing about your answer."
+            )
+        else:
+            self.display.warning("Could not run solution for comparison")
+            self.console.print(f"Your output:\n{grade.run.stdout}", markup=False)
+
+        self.console.print("Compare your code with the solution (option s) before closing it.")
+        answer = self.display.prompt("Mark it as done, without points? (y/N)")
+        if answer.strip().lower() == "y":
+            self.db.mark_completed(exercise.id, 0)
+            self.display.success("Marked as done (0 points)")
+        else:
+            self.db.mark_attempted(exercise.id)
 
     def show_solution(self, exercise: Exercise):
         """Show the solution for an exercise."""

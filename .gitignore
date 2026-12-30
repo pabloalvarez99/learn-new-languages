@@ -3,3 +3,4 @@ nul
 __pycache__/
 *.pyc
 *.db
+*.egg-info/
